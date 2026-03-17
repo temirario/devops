@@ -1,0 +1,42 @@
+pipeline {
+  agent any
+
+  environment {
+    DOCKERHUB_REPO_BACKEND = "yourname/taskflow-backend"
+    DOCKERHUB_REPO_FRONTEND = "yourname/taskflow-frontend"
+  }
+
+  stages {
+    stage('Build Backend') {
+      steps {
+        dir('backend') {
+          sh 'mvn clean package'
+        }
+      }
+    }
+    stage('Test Backend') {
+      steps {
+        dir('backend') {
+          sh 'mvn test'
+        }
+      }
+    }
+    stage('Docker Build') {
+      steps {
+        sh 'docker build -f docker/backend.Dockerfile -t $DOCKERHUB_REPO_BACKEND:latest .'
+        sh 'docker build -f docker/frontend.Dockerfile -t $DOCKERHUB_REPO_FRONTEND:latest .'
+      }
+    }
+    stage('Push Images') {
+      steps {
+        sh 'docker push $DOCKERHUB_REPO_BACKEND:latest'
+        sh 'docker push $DOCKERHUB_REPO_FRONTEND:latest'
+      }
+    }
+    stage('Deploy') {
+      steps {
+        sh 'kubectl apply -f k8s/'
+      }
+    }
+  }
+}
